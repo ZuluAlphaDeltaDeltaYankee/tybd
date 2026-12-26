@@ -162,7 +162,25 @@ if (ENVIRONMENT_IS_NODE) {
   const url = (id, part) => F.base + name(id, part);
   // bytes [from, to) of one part (all of it when from is null): over HTTP, or from the page itself in a single-file build
   const E = Module.uewEmbed;
+  const localParts = new Map();
   const fetchPart = async (id, part, from, to) => {
+    if (Module.uewAssetCache) {
+      const path = name(id, part);
+      let blob = localParts.get(path);
+      if (!blob) {
+        const cached = await Module.uewAssetCache.match(new URL(url(id, part), location.href).href);
+        if (cached) {
+          blob = await cached.blob();
+          localParts.set(path, blob);
+          // Retain at most two parts in memory; the rest stay in browser storage.
+          while (localParts.size > 2) localParts.delete(localParts.keys().next().value);
+        }
+      } else { localParts.delete(path); localParts.set(path, blob); }
+      if (blob) return {
+        status: from == null ? 200 : 206,
+        buf: new Uint8Array(await (from == null ? blob : blob.slice(from, to)).arrayBuffer())
+      };
+    }
     if (E) {
       const b = E.part(name(id, part));
       if (!b) throw new Error(`missing embedded part ${name(id, part)}`);
@@ -510,7 +528,12 @@ if (ENVIRONMENT_IS_NODE) {
     }
   };
   // the index (and the boot plan's downloads) start now, alongside the wasm download and compile
-  const index = (E ? Promise.resolve(E.index) : fetch(F.base + "index.txt").then(r => r.ok ? r.text() : null)).then(t => {
+  const index = (E ? Promise.resolve(E.index) : (async () => {
+    const url = new URL(F.base + "index.txt", location.href).href;
+    const cached = Module.uewAssetCache && await Module.uewAssetCache.match(url);
+    const response = cached || await fetch(url);
+    return response.ok ? response.text() : null;
+  })()).then(t => {
     if (t) {
       F.load(t);
       F.boot();

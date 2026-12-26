@@ -98,7 +98,7 @@
   addEventListener("error", e => window.PortLoader.fail(e.message || "Game startup failed."));
   addEventListener("unhandledrejection", e => window.PortLoader.fail(e.reason?.message || String(e.reason)));
   window.PortLoader.codeTotal(477707647);
-  window.PortLoader.assetTotal(1026715896);
+  window.PortLoader.assetTotal(1026736913);
   const parts = ["game.wasm.0", "game.wasm.1", "game.wasm.2", "game.wasm.3", "game.wasm.4", "game.wasm.5", "game.wasm.6", "game.wasm.7", "game.wasm.8", "game.wasm.9", "game.wasm.10", "game.wasm.11", "game.wasm.12", "game.wasm.13", "game.wasm.14", "game.wasm.15", "game.wasm.16", "game.wasm.17", "game.wasm.18"];
   const qualityMode = new URLSearchParams(location.search).get("quality") || "performance";
   const turboMode = qualityMode === "turbo";
@@ -217,10 +217,12 @@
       return;
     }
     try { sessionStorage.removeItem("busDriverCoi:" + new URL("./", location.href).pathname + ":20261225"); } catch (_) {}
+    const { preloadData } = await import("./preload-data.js?v=preload-5");
+    Module.uewAssetCache = await preloadData(window.PortLoader);
     try { const o = await import("./ooz/index.js"); globalThis.busOoz = o.decompressUnsafe; }
     catch (e) { console.warn("Optional decoder unavailable; using original", e); }
     const j = document.createElement("script");
-    j.src = "game.js?v=combined-4";
+    j.src = "game.js?v=preload-5";
     Module.mainScriptUrlOrBlob = new URL(j.src, location.href).href;
     j.onerror = () => { status.textContent = "Unable to load game.js. Check that all files were uploaded."; };
     document.body.appendChild(j);
