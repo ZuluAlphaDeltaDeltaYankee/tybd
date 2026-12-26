@@ -181,7 +181,7 @@ if (ENVIRONMENT_IS_NODE) {
     if (!r.ok) throw new Error(`HTTP ${r.status} for ${url(id, part)}`);
     const buf = new Uint8Array(await r.arrayBuffer());
     F.fetched += buf.byteLength;
-    globalThis.PortLoader?.assetProgress(buf.byteLength);
+    globalThis.PortLoader?.assetProgress(buf.byteLength, name(id, part), r.status === 206 ? (from || 0) : 0);
     return {
       status: r.status,
       buf

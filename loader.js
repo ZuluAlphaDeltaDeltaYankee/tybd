@@ -69,12 +69,30 @@
     else mountLoader();
     var gone = false;
     var state = { loaded: 0, total: 0, assetBytes: 0, assetTotal: 0, phase: "preparing", error: null, frames: 0, draws: 0 };
+    var assetRanges = new Map();
     window.PortLoader = {
       state: state,
       codeTotal: function (n) { state.total = n; state.phase = "downloading"; },
       codeProgress: function (n) { state.loaded = n; },
       assetTotal: function (n) { state.assetTotal = n; },
-      assetProgress: function (n) { state.assetBytes += n; },
+      assetProgress: function (n, key, start) {
+        // Count each asset byte once, even when an evicted block is downloaded again.
+        if (key === undefined) { state.assetBytes += n; return; }
+        start = start || 0;
+        var end = start + n, ranges = assetRanges.get(key) || [], merged = [], added = n;
+        ranges.forEach(function (range) {
+          added -= Math.max(0, Math.min(end, range[1]) - Math.max(start, range[0]));
+        });
+        ranges.push([start, end]);
+        ranges.sort(function (a, b) { return a[0] - b[0]; });
+        ranges.forEach(function (range) {
+          var last = merged[merged.length - 1];
+          if (last && range[0] <= last[1]) last[1] = Math.max(last[1], range[1]);
+          else merged.push(range.slice());
+        });
+        assetRanges.set(key, merged);
+        state.assetBytes += Math.max(0, added);
+      },
       setStatus: function (message) {
         if (/Compiling/i.test(message)) state.phase = "compiling";
         if (/^Failed to load:/i.test(message)) this.fail(message);
@@ -90,7 +108,7 @@
     var timer = setInterval(function () {
       if (gone) { clearInterval(timer); return; }
       if (state.error) { txt.textContent = state.error; fill.style.width = "0%"; return; }
-      var frames = state.frames, draws = state.draws; // counted by index.html once Unity runs
+      var frames = state.frames, draws = state.draws; // counted by index.html as the game renders
       // Wait for the game to present frames and issue a draw before revealing the canvas.
       if (frames >= 5 && draws > 0) {
         var done = mb(state.loaded + state.assetBytes);
@@ -102,10 +120,10 @@
         return;
       }
       var total = state.total + state.assetTotal;
-      var loaded = Math.min(total, state.loaded + (state.assetTotal ? state.assetBytes : 0));
+      var loaded = Math.min(total, state.loaded + state.assetBytes);
       var percent = total ? Math.min(99, Math.floor(loaded / total * 100)) : 0;
       var label = state.phase === "starting" ? "Starting game…" : total && loaded >= total ? "Compiling game…" : "Loading game…";
-      txt.textContent = total ? label + " " + mb(loaded) + " / " + mb(total) + " MB (" + percent + "%)" + (state.assetBytes && !state.assetTotal ? " · assets " + mb(state.assetBytes) + " MB" : "") : label;
+      txt.textContent = total ? label + " " + mb(loaded) + " / " + mb(total) + " MB (" + percent + "%)" : label;
       fill.style.width = percent + "%";
     }, 150);
   })();
