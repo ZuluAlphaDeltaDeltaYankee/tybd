@@ -217,7 +217,7 @@
       return;
     }
     try { sessionStorage.removeItem("busDriverCoi:" + new URL("./", location.href).pathname + ":20261225"); } catch (_) {}
-    const { preloadData } = await import("./preload-data.js?v=preload-5");
+    const { preloadData } = await import("./preload-data.js?v=preload-6");
     Module.uewAssetCache = await preloadData(window.PortLoader);
     try { const o = await import("./ooz/index.js"); globalThis.busOoz = o.decompressUnsafe; }
     catch (e) { console.warn("Optional decoder unavailable; using original", e); }

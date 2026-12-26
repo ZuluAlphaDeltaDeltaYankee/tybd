@@ -4,10 +4,10 @@ const CACHE_NAME = "tybd-data-v1";
 export async function preloadData(loader) {
   if (!globalThis.caches) throw new Error("Browser storage is required to preload the game data.");
   const cache = await caches.open(CACHE_NAME);
-  let next = 0;
+  let next = 0, firstError = null;
   const controller = new AbortController();
   async function worker() {
-    while (next < files.length) {
+    while (!controller.signal.aborted && next < files.length) {
       const [name, size] = files[next++];
       const url = new URL("./data/" + name, import.meta.url).href;
       const cached = await cache.match(url);
@@ -15,42 +15,56 @@ export async function preloadData(loader) {
         loader.assetProgress(size, name, 0);
         continue;
       }
-      let complete = false;
-      for (let attempt = 0; attempt < 3 && !complete; attempt++) {
-        if (controller.signal.aborted) throw new Error("Data preload stopped.");
+      for (let attempt = 0; attempt < 3; attempt++) {
+        if (controller.signal.aborted) return;
+        let reader;
         try {
           const response = await fetch(url, { signal: controller.signal });
-          if (!response.ok || !response.body) throw new Error(`HTTP ${response.status} for data/${name}`);
-          const reader = response.body.getReader();
+          if (!response.ok || !response.body) throw new Error(`HTTP ${response.status}`);
+          reader = response.body.getReader();
+          // Finish the network stream before Cache.put. A storage failure must not
+          // leave a live response stream rejecting while another worker is aborted.
+          const chunks = [];
           let offset = 0;
-          const stream = new ReadableStream({
-            async pull(ctl) {
-              try {
-                const {done, value} = await reader.read();
-                if (done) {
-                  if (offset !== size) throw new Error(`Incomplete data/${name}: ${offset} / ${size} bytes`);
-                  reader.releaseLock();
-                  ctl.close();
-                  return;
-                }
-                loader.assetProgress(value.byteLength, name, offset);
-                offset += value.byteLength;
-                ctl.enqueue(value);
-              } catch (error) { ctl.error(error); }
-            },
-            cancel(reason) { return reader.cancel(reason); }
-          });
+          while (true) {
+            const {done, value} = await reader.read();
+            if (done) break;
+            if (offset + value.byteLength > size) throw new Error("File is larger than expected");
+            chunks.push(value);
+            loader.assetProgress(value.byteLength, name, offset);
+            offset += value.byteLength;
+          }
+          if (offset !== size) throw new Error(`Incomplete download: ${offset} / ${size} bytes`);
+          reader.releaseLock();
+          reader = null;
           const headers = new Headers({"Content-Type": "application/octet-stream", "X-TYBD-Size": String(size)});
-          await cache.put(url, new Response(stream, { headers }));
-          complete = true;
+          await cache.put(url, new Response(new Blob(chunks), { headers }));
+          break;
         } catch (error) {
+          if (controller.signal.aborted) return;
           if (error.name === "QuotaExceededError") throw new Error("Not enough browser storage for the game data. Free space and reload.");
-          if (attempt === 2 || controller.signal.aborted) throw error;
+          if (attempt === 2) throw new Error(`Could not preload data/${name}: ${error.message || error}`);
+        } finally {
+          if (reader) {
+            try { await reader.cancel(); } catch (_) {}
+            try { reader.releaseLock(); } catch (_) {}
+          }
         }
       }
     }
   }
-  try { await Promise.all([worker(), worker()]); }
-  catch (error) { controller.abort(); throw error; }
+  async function guardedWorker() {
+    try { await worker(); }
+    catch (error) {
+      if (!firstError) {
+        firstError = error;
+        controller.abort(error);
+      }
+    }
+  }
+  // Wait for both workers to clean up, preserving the original failure rather
+  // than exposing a second worker's cancellation as an unhandled AbortError.
+  await Promise.allSettled([guardedWorker(), guardedWorker()]);
+  if (firstError) throw firstError;
   return cache;
 }
