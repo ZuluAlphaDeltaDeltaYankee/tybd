@@ -106,10 +106,10 @@
   const scenePercent = balancedMode ? "83.333" : "100";
   const balancedSettings = balancedMode ? "r.Upscale.Quality=3\nr.GPUScene.ParallelUpdate=1\nr.RDG.ParallelExecute.PassMin=8\nr.DynamicRes.OperationMode=0\n" : "";
   const performanceMode = turboMode || qualityMode === "performance";
-  if (turboMode) {
+  if (performanceMode) {
     const u = new URL(location.href);
-    for (const k of ["cpunolock", "iccas", "icpure", "icinline", "gsatlas", "gsatlaspos"]) if (!u.searchParams.has(k)) u.searchParams.set(k, "1");
-    if (turboMode && !u.searchParams.has("iccache")) u.searchParams.set("iccache", "1");
+    for (const k of ["iccas", "icpure", "icinline", "gsatlas", "gsatlaspos"]) if (!u.searchParams.has(k)) u.searchParams.set(k, "1");
+    if (!u.searchParams.has("iccache")) u.searchParams.set("iccache", "1");
     if (u.href !== location.href) history.replaceState(null, "", u.href);
   }
   const hzbSetting = new URLSearchParams(location.search).get("visibility") === "legacy" ? "0" : "1";
@@ -118,12 +118,13 @@
     canvas: document.getElementById("canvas"),
     arguments: ["--image","/image.bin","--root","/game","--save",saveDir,"--exe","ThankYouBusDriver/Binaries/Win64/ThankYouBusDriver-Win64-Shipping.exe","-dx11"].concat(window.uewResArgs || [], new URLSearchParams(location.search).getAll("arg")),
     uewSave: saveDir,
-    uewSeed: performanceMode ? {"Users/Player/AppData/Local/ThankYouBusDriver/Saved/Config/Windows/Engine.ini": "[SystemSettings]\nr.HZBOcclusion=" + hzbSetting + "\nr.ScreenPercentage=" + scenePercent + "\n" + balancedSettings + "r.ViewDistanceScale=0.25\nr.StaticMeshLODDistanceScale=2\nr.SkeletalMeshLODBias=1\nr.ShadowQuality=3\nr.MaterialQualityLevel=1\nr.RHICmdBypass=1\nr.VSync=0\nr.MaxAnisotropy=4\nr.Streaming.PoolSize=256\nr.Streaming.LimitPoolSizeToVRAM=1\n" + (turboMode ? "r.TranslucentLightingVolume=1\n" : ""), "Users/Player/AppData/Local/ThankYouBusDriver/Saved/Config/Windows/GameUserSettings.ini": "[/Script/AfBusDriver.BDGameUserSettings]\nGraphics=(Quality_General=Low)\nbHasRunBenchmark=True\nbUseVSync=False\nFrameRateLimit=0.000000\n[ScalabilityGroups]\nsg.ResolutionQuality=" + scenePercent + "\nsg.TextureQuality=1\nsg.ViewDistanceQuality=0\nsg.AntiAliasingQuality=1\nsg.ShadowQuality=2\nsg.GlobalIlluminationQuality=1\nsg.ReflectionQuality=0\nsg.PostProcessQuality=2\nsg.EffectsQuality=2\nsg.FoliageQuality=0\nsg.ShadingQuality=2\n"} : {"Users/Player/AppData/Local/ThankYouBusDriver/Saved/Config/Windows/Engine.ini":"[SystemSettings]\nr.HZBOcclusion=" + hzbSetting + "\n"},
+    uewTextureFix: performanceMode,
+    uewSeed: performanceMode ? {"Users/Player/AppData/Local/ThankYouBusDriver/Saved/Config/Windows/Engine.ini": "[SystemSettings]\nr.HZBOcclusion=" + hzbSetting + "\nr.ScreenPercentage=" + scenePercent + "\nr.ShadowQuality=0\nr.RHICmdBypass=1\nr.VSync=0\nr.ViewDistanceScale=0.5\nr.GPUScene.ParallelUpdate=1\nr.RDG.ParallelExecute.PassMin=8\n", "Users/Player/AppData/Local/ThankYouBusDriver/Saved/Config/Windows/GameUserSettings.ini": ""} : {"Users/Player/AppData/Local/ThankYouBusDriver/Saved/Config/Windows/Engine.ini":"[SystemSettings]\nr.HZBOcclusion=" + hzbSetting + "\n"},
     uewAsyncShaders: true,
     uewDebugPanel: false,
     uewNetPlaceholders: false,
-    uewCacheMB: 192,
-    uewGpuMB: 512,
+    uewCacheMB: 682,
+    uewGpuMB: 1536,
     uewSteam: {"mode":"offline","relay":false,"url":"http://localhost:3000","versions":[]},
     uewEpic: {"app":null,"mode":"off","namespace":null},
     uewWisp: {},
@@ -222,7 +223,7 @@
     try { const o = await import("./ooz/index.js"); globalThis.busOoz = o.decompressUnsafe; }
     catch (e) { console.warn("Optional decoder unavailable; using original", e); }
     const j = document.createElement("script");
-    j.src = "game.js?v=preload-5";
+    j.src = "game.js?v=native-texture-tuned-2";
     Module.mainScriptUrlOrBlob = new URL(j.src, location.href).href;
     j.onerror = () => { status.textContent = "Unable to load game.js. Check that all files were uploaded."; };
     document.body.appendChild(j);

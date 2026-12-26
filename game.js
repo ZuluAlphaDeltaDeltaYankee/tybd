@@ -603,6 +603,8 @@ if (ENVIRONMENT_IS_NODE) {
       }
       // settings the build asks for (Unreal quality, say): a marked block put back at the end of the file on each start.
       // A repeated key's last value wins, so it outranks what the game saved there itself
+      const textureMigrationMarker=dir+"/.uewasm-texture-fix-v1";
+      const migrateTexture=!!Module.uewTextureFix && !FS.analyzePath(textureMigrationMarker).exists;
       for (const [rel, text] of Object.entries(Module.uewSeed || {})) {
         const p = dir + "/" + rel, b = "; UEWASM begin\n", e = "; UEWASM end\n";
         let old = "";
@@ -613,9 +615,16 @@ if (ENVIRONMENT_IS_NODE) {
         } catch (_) {}
         const i = old.indexOf(b), j = old.indexOf(e);
         if (i >= 0 && j > i) old = old.slice(0, i) + old.slice(j + e.length);
+        if (migrateTexture && rel.endsWith("/Saved/Config/Windows/GameUserSettings.ini")) {
+          old=old.replace(/^Graphics=\(Quality_General=Low\)\s*$/gm,"");
+          old=old.replace(/^bHasRunBenchmark=True\s*$/gm,"");
+          old=old.replace(/^sg\.(?:TextureQuality|ResolutionQuality|ViewDistanceQuality|AntiAliasingQuality|ShadowQuality|GlobalIlluminationQuality|ReflectionQuality|PostProcessQuality|EffectsQuality|FoliageQuality|ShadingQuality)=.*$/gm,"");
+        }
+        if (migrateTexture && rel.endsWith("/Saved/Config/Windows/Engine.ini")) old=old.replace(/^r\.(?:Streaming\.(?:PoolSize|MipBias|LimitPoolSizeToVRAM)|MaterialQualityLevel|MaxAnisotropy|StaticMeshLODDistanceScale|SkeletalMeshLODBias|TranslucentLightingVolume|ViewDistanceScale|ShadowQuality)=.*$/gm,"");
         FS.mkdirTree(p.slice(0, p.lastIndexOf("/")));
         FS.writeFile(p, old + (old && !old.endsWith("\n") ? "\n" : "") + b + text + e);
       }
+      if(migrateTexture) FS.writeFile(textureMigrationMarker,"1");
       removeRunDependency("uew-save");
       setInterval(flush, 5e3);
       addEventListener("pagehide", flush);
@@ -5869,8 +5878,8 @@ function _bus_ooz(src, size, dst, raw, verify) {
     if (s.fast % 512 === 1) console.log("[ooz] " + kind + " accelerated " + s.fast + " blocks");
     return 1;
   } catch (e) {
-    s.disabled = true;
-    console.warn("[ooz] original decoder fallback for " + kind + ": " + String(e));
+    if (!/Failed to decode/.test(String(e)) || verify) s.disabled = true;
+    s.failures=(s.failures||0)+1; if (s.failures<=5) console.warn("[ooz] original decoder fallback for " + kind + ": " + String(e));
     return 0;
   }
 }
