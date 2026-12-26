@@ -1,0 +1,44 @@
+{
+    "languages": [
+        "en-US"
+    ],
+    "osBitness": [
+        "64"
+    ],
+    "version": 1,
+    "name": "Thank You Bus Driver",
+    "language": "English",
+    "gameId": "1235237947",
+    "rootGameId": "1235237947",
+    "playTasks": [
+        {
+            "languages": [
+                "en-US"
+            ],
+            "osBitness": [
+                "64"
+            ],
+            "name": "Thank You Bus Driver",
+            "type": "FileTask",
+            "isPrimary": true,
+            "path": "ThankYouBusDriver.exe",
+            "category": "launcher",
+            "url": ""
+        },
+        {
+            "languages": [
+                "en-US"
+            ],
+            "osBitness": [
+                "64"
+            ],
+            "name": "Thank You Bus Driver - launcher process ThankYouBusDriver/Binaries/Win64/ThankYouBusDriver-Win64-Shipping_exe",
+            "type": "FileTask",
+            "path": "ThankYouBusDriver/Binaries/Win64/ThankYouBusDriver-Win64-Shipping.exe",
+            "isHidden": true,
+            "category": "game",
+            "url": ""
+        }
+    ],
+    "buildId": "60133177107920502"
+}
