@@ -116,7 +116,7 @@
     canvas: document.getElementById("canvas"),
     arguments: ["--image","/image.bin","--root","/game","--save",saveDir,"--exe","ThankYouBusDriver/Binaries/Win64/ThankYouBusDriver-Win64-Shipping.exe","-dx11"].concat(window.uewResArgs || [], new URLSearchParams(location.search).getAll("arg")),
     uewSave: saveDir,
-    uewSeed: performanceMode ? {"Users/Player/AppData/Local/ThankYouBusDriver/Saved/Config/Windows/Engine.ini": "[SystemSettings]\nr.HZBOcclusion=" + hzbSetting + "\nr.ScreenPercentage=" + scenePercent + "\n" + balancedSettings + "r.ViewDistanceScale=0.25\nr.StaticMeshLODDistanceScale=2\nr.SkeletalMeshLODBias=1\nr.ShadowQuality=0\nr.RHICmdBypass=1\nr.VSync=0\nr.MaxAnisotropy=4\nr.Streaming.PoolSize=256\nr.Streaming.LimitPoolSizeToVRAM=1\n" + (turboMode ? "r.TranslucentLightingVolume=0\n" : ""), "Users/Player/AppData/Local/ThankYouBusDriver/Saved/Config/Windows/GameUserSettings.ini": "[/Script/AfBusDriver.BDGameUserSettings]\nGraphics=(Quality_General=Low)\nbHasRunBenchmark=True\nbUseVSync=False\nFrameRateLimit=0.000000\n[ScalabilityGroups]\nsg.ResolutionQuality=" + scenePercent + "\nsg.TextureQuality=1\nsg.ViewDistanceQuality=0\nsg.AntiAliasingQuality=1\nsg.ShadowQuality=0\nsg.GlobalIlluminationQuality=0\nsg.ReflectionQuality=0\nsg.PostProcessQuality=0\nsg.EffectsQuality=0\nsg.FoliageQuality=0\nsg.ShadingQuality=0\n"} : {"Users/Player/AppData/Local/ThankYouBusDriver/Saved/Config/Windows/Engine.ini":"[SystemSettings]\nr.HZBOcclusion=" + hzbSetting + "\n"},
+    uewSeed: performanceMode ? {"Users/Player/AppData/Local/ThankYouBusDriver/Saved/Config/Windows/Engine.ini": "[SystemSettings]\nr.HZBOcclusion=" + hzbSetting + "\nr.ScreenPercentage=" + scenePercent + "\n" + balancedSettings + "r.ViewDistanceScale=0.25\nr.StaticMeshLODDistanceScale=2\nr.SkeletalMeshLODBias=1\nr.ShadowQuality=3\nr.MaterialQualityLevel=1\nr.RHICmdBypass=1\nr.VSync=0\nr.MaxAnisotropy=4\nr.Streaming.PoolSize=256\nr.Streaming.LimitPoolSizeToVRAM=1\n" + (turboMode ? "r.TranslucentLightingVolume=1\n" : ""), "Users/Player/AppData/Local/ThankYouBusDriver/Saved/Config/Windows/GameUserSettings.ini": "[/Script/AfBusDriver.BDGameUserSettings]\nGraphics=(Quality_General=Low)\nbHasRunBenchmark=True\nbUseVSync=False\nFrameRateLimit=0.000000\n[ScalabilityGroups]\nsg.ResolutionQuality=" + scenePercent + "\nsg.TextureQuality=1\nsg.ViewDistanceQuality=0\nsg.AntiAliasingQuality=1\nsg.ShadowQuality=2\nsg.GlobalIlluminationQuality=1\nsg.ReflectionQuality=0\nsg.PostProcessQuality=2\nsg.EffectsQuality=2\nsg.FoliageQuality=0\nsg.ShadingQuality=2\n"} : {"Users/Player/AppData/Local/ThankYouBusDriver/Saved/Config/Windows/Engine.ini":"[SystemSettings]\nr.HZBOcclusion=" + hzbSetting + "\n"},
     uewAsyncShaders: true,
     uewDebugPanel: false,
     uewNetPlaceholders: false,
@@ -218,7 +218,7 @@
     try { const o = await import("./ooz/index.js"); globalThis.busOoz = o.decompressUnsafe; }
     catch (e) { console.warn("Optional decoder unavailable; using original", e); }
     const j = document.createElement("script");
-    j.src = "game.js?v=startup-2";
+    j.src = "game.js?v=shading-3";
     Module.mainScriptUrlOrBlob = new URL(j.src, location.href).href;
     j.onerror = () => { status.textContent = "Unable to load game.js. Check that all files were uploaded."; };
     document.body.appendChild(j);

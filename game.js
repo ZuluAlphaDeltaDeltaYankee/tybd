@@ -151,7 +151,7 @@ if (ENVIRONMENT_IS_NODE) {
     F.cache.set(k, buf);
     F.cacheBytes += buf.byteLength;
     // every 128 blocks (128 MiB): what the cache costs and what a too-small one re-downloads (uewasm-cli test reads this)
-    if (++F.puts % 128 === 0) console.log(`[files] cache ${F.cacheBytes >> 20} MB of ${F.cacheMax >> 20} MB; ${F.fetched >> 20} MB downloaded, ${F.refetched >> 20} MB refetched`);
+    if (++F.puts % 128 === 0) console.log(`[files] cache ${F.cacheBytes >> 20} MB of ${F.cacheMax >> 20} MB; ${Math.floor(F.fetched / 1048576)} MB downloaded, ${Math.floor(F.refetched / 1048576)} MB refetched`);
     while (F.cacheBytes > F.cacheMax) {
       const [k0, v0] = F.cache.entries().next().value;
       F.cache.delete(k0);
@@ -234,7 +234,6 @@ if (ENVIRONMENT_IS_NODE) {
         F.maxInflight = Math.max(F.maxInflight || 0, F.inflight);
         const r = await fetchPart(f.id, e.part, whole ? null : e.off, e.off + e.len);
         let buf = r.buf;
-        F.fetched += buf.length;
         F.requests = (F.requests || 0) + 1;
         F.inflight--;
         F.fetchMs = (F.fetchMs || 0) + performance.now() - t0;
@@ -318,8 +317,7 @@ if (ENVIRONMENT_IS_NODE) {
             // a server without Range support sends the whole part
             if (r.status == 200 && buf.length >= to) buf = buf.slice(from, to);
             if (buf.length != to - from) throw new Error(`HTTP ${r.status}: ${buf.length} bytes for ${url(f.id, first.part)}`);
-            F.fetched += buf.length;
-            F.requests = (F.requests || 0) + 1;
+                F.requests = (F.requests || 0) + 1;
             F.fetchMs = (F.fetchMs || 0) + performance.now() - t0;
             if (window.uewStats) {
               const st = (F.per || (F.per = new Map)), e = st.get(f.id) || {
