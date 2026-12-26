@@ -23,7 +23,7 @@
   (() => {
     const c = document.getElementById("canvas");
     const opts = new URLSearchParams(location.search);
-    const want = opts.get("res") || ((opts.get("quality") || "turbo") === "turbo" ? "1920x1080" : "1280x720");
+    const want = opts.get("res") || ((opts.get("quality") || "performance") === "turbo" ? "1920x1080" : "1280x720");
     let w = 0, h = 0;
     if (want === "native") {
       const d = Math.min(window.devicePixelRatio || 1, 3);
@@ -46,7 +46,8 @@
     }
   })();
 </script>
-<div id="status">Loading…</div>
+<script src="loader.js?v=startup-2"></script>
+<div id="status" hidden>Loading…</div>
 <div id="fps"></div>
 <script>
   // frame counter: Ctrl+Shift+F toggles it (remembered), ?fps=1 or ?fps=0 in the address overrides
@@ -81,71 +82,101 @@
 </script>
 <script>
   const status = document.getElementById("status");
+  new MutationObserver(() => {
+    const message = status.textContent;
+    window.PortLoader.setStatus(message);
+    if (/^(Failed|Unable|Open this|Browser isolation)/.test(message)) window.PortLoader.fail(message);
+  }).observe(status, { childList: true, characterData: true, subtree: true });
+  function updateLoader() {
+    const state = window.PortLoader.state;
+    state.frames = Module.uewPresents || 0;
+    state.draws = Module.uewg?.draws || 0;
+    if (state.ready || state.error) return;
+    requestAnimationFrame(updateLoader);
+  }
+  requestAnimationFrame(updateLoader);
+  addEventListener("error", e => window.PortLoader.fail(e.message || "Game startup failed."));
+  addEventListener("unhandledrejection", e => window.PortLoader.fail(e.reason?.message || String(e.reason)));
   const parts = ["game.wasm.0", "game.wasm.1", "game.wasm.2", "game.wasm.3", "game.wasm.4", "game.wasm.5", "game.wasm.6", "game.wasm.7", "game.wasm.8", "game.wasm.9", "game.wasm.10", "game.wasm.11", "game.wasm.12", "game.wasm.13", "game.wasm.14", "game.wasm.15", "game.wasm.16", "game.wasm.17", "game.wasm.18"];
-  const qualityMode = new URLSearchParams(location.search).get("quality") || "turbo";
+  const qualityMode = new URLSearchParams(location.search).get("quality") || "performance";
   const turboMode = qualityMode === "turbo";
   const balancedMode = turboMode && !new URLSearchParams(location.search).has("res");
   const scenePercent = balancedMode ? "83.333" : "100";
   const balancedSettings = balancedMode ? "r.Upscale.Quality=3\nr.GPUScene.ParallelUpdate=1\nr.RDG.ParallelExecute.PassMin=8\nr.DynamicRes.OperationMode=0\n" : "";
   const performanceMode = turboMode || qualityMode === "performance";
-  if (performanceMode) {
+  if (turboMode) {
     const u = new URL(location.href);
     for (const k of ["cpunolock", "iccas", "icpure", "icinline", "gsatlas", "gsatlaspos"]) if (!u.searchParams.has(k)) u.searchParams.set(k, "1");
     if (turboMode && !u.searchParams.has("iccache")) u.searchParams.set("iccache", "1");
     if (u.href !== location.href) history.replaceState(null, "", u.href);
   }
   const hzbSetting = new URLSearchParams(location.search).get("visibility") === "legacy" ? "0" : "1";
-  const saveDir = turboMode ? "/save/ThankYouBusDriver-Turbo" : (performanceMode ? "/save/ThankYouBusDriver-Performance" : "/save/ThankYouBusDriver-Win64-Shipping");
+  const saveDir = (turboMode || !new URLSearchParams(location.search).has("quality")) ? "/save/ThankYouBusDriver-Turbo" : (performanceMode ? "/save/ThankYouBusDriver-Performance" : "/save/ThankYouBusDriver-Win64-Shipping");
   var Module = {
     canvas: document.getElementById("canvas"),
     arguments: ["--image","/image.bin","--root","/game","--save",saveDir,"--exe","ThankYouBusDriver/Binaries/Win64/ThankYouBusDriver-Win64-Shipping.exe","-dx11"].concat(window.uewResArgs || [], new URLSearchParams(location.search).getAll("arg")),
     uewSave: saveDir,
-    uewSeed: performanceMode ? {"Users/Player/AppData/Local/ThankYouBusDriver/Saved/Config/Windows/Engine.ini": "[SystemSettings]\nr.HZBOcclusion=" + hzbSetting + "\nr.ScreenPercentage=" + scenePercent + "\n" + balancedSettings + "r.ViewDistanceScale=0.25\nr.StaticMeshLODDistanceScale=2\nr.SkeletalMeshLODBias=1\nr.ShadowQuality=0\nr.RHICmdBypass=1\nr.VSync=0\nr.MaxAnisotropy=4\n" + (turboMode ? "r.TranslucentLightingVolume=0\n" : ""), "Users/Player/AppData/Local/ThankYouBusDriver/Saved/Config/Windows/GameUserSettings.ini": "[/Script/AfBusDriver.BDGameUserSettings]\nGraphics=(Quality_General=Low)\nbHasRunBenchmark=True\nbUseVSync=False\nFrameRateLimit=0.000000\n[ScalabilityGroups]\nsg.ResolutionQuality=" + scenePercent + "\nsg.TextureQuality=3\nsg.ViewDistanceQuality=0\nsg.AntiAliasingQuality=1\nsg.ShadowQuality=0\nsg.GlobalIlluminationQuality=0\nsg.ReflectionQuality=0\nsg.PostProcessQuality=0\nsg.EffectsQuality=0\nsg.FoliageQuality=0\nsg.ShadingQuality=0\n"} : {"Users/Player/AppData/Local/ThankYouBusDriver/Saved/Config/Windows/Engine.ini":"[SystemSettings]\nr.HZBOcclusion=" + hzbSetting + "\n"},
+    uewSeed: performanceMode ? {"Users/Player/AppData/Local/ThankYouBusDriver/Saved/Config/Windows/Engine.ini": "[SystemSettings]\nr.HZBOcclusion=" + hzbSetting + "\nr.ScreenPercentage=" + scenePercent + "\n" + balancedSettings + "r.ViewDistanceScale=0.25\nr.StaticMeshLODDistanceScale=2\nr.SkeletalMeshLODBias=1\nr.ShadowQuality=0\nr.RHICmdBypass=1\nr.VSync=0\nr.MaxAnisotropy=4\nr.Streaming.PoolSize=256\nr.Streaming.LimitPoolSizeToVRAM=1\n" + (turboMode ? "r.TranslucentLightingVolume=0\n" : ""), "Users/Player/AppData/Local/ThankYouBusDriver/Saved/Config/Windows/GameUserSettings.ini": "[/Script/AfBusDriver.BDGameUserSettings]\nGraphics=(Quality_General=Low)\nbHasRunBenchmark=True\nbUseVSync=False\nFrameRateLimit=0.000000\n[ScalabilityGroups]\nsg.ResolutionQuality=" + scenePercent + "\nsg.TextureQuality=1\nsg.ViewDistanceQuality=0\nsg.AntiAliasingQuality=1\nsg.ShadowQuality=0\nsg.GlobalIlluminationQuality=0\nsg.ReflectionQuality=0\nsg.PostProcessQuality=0\nsg.EffectsQuality=0\nsg.FoliageQuality=0\nsg.ShadingQuality=0\n"} : {"Users/Player/AppData/Local/ThankYouBusDriver/Saved/Config/Windows/Engine.ini":"[SystemSettings]\nr.HZBOcclusion=" + hzbSetting + "\n"},
     uewAsyncShaders: true,
-    uewDebugPanel: true,
+    uewDebugPanel: false,
     uewNetPlaceholders: false,
-    uewCacheMB: 682,
-    uewGpuMB: 1536,
+    uewCacheMB: 192,
+    uewGpuMB: 512,
     uewSteam: {"mode":"offline","relay":false,"url":"http://localhost:3000","versions":[]},
     uewEpic: {"app":null,"mode":"off","namespace":null},
     uewWisp: {},
     print: t => console.log(t),
     printErr: t => console.log(t),
-    setStatus: t => { if (t) status.textContent = t; },
-    onRuntimeInitialized: () => { status.textContent = ""; },
+    setStatus: t => { if (t) status.textContent = t; window.PortLoader.setStatus(t || ""); },
+    onAbort: reason => window.PortLoader.fail("Game stopped: " + reason),
+    onRuntimeInitialized: () => { status.textContent = ""; window.PortLoader.starting(); },
   };
   if (parts.length) {
-    // the parts download together and are fed in order to a streaming compile, which runs while they arrive
+    // Compile in order as each part arrives, with bounded download buffering.
     Module.instantiateWasm = (imports, done) => {
-      let got = 0;
-      const res = parts.map(u => fetch(u + "?v=hot-20261225"));
+      let got = 0, reader, part = 0;
+      const abort = new AbortController();
+      // Fetch only when the compiler asks for more bytes. Do not buffer all 19 parts.
       const body = new ReadableStream({
-        async start(ctl) {
-          for (let i = 0; i < res.length; i++) {
-            const r = await res[i];
-            if (!r.ok) throw new Error(`HTTP ${r.status} for ${parts[i]}`);
-            const rd = r.body.getReader();
-            for (;;) {
-              const { done: end, value } = await rd.read();
-              if (end) break;
-              got += value.length;
-              status.textContent = `Loading code ${Math.round(got / 1048576)} MB`;
+        async pull(ctl) {
+          try {
+            while (true) {
+              if (!reader) {
+                if (part === parts.length) {
+                  window.PortLoader.setStatus("Compiling…");
+                  ctl.close();
+                  return;
+                }
+                const url = parts[part++];
+                const r = await fetch(url + "?v=hot-20261225", { signal: abort.signal });
+                if (!r.ok || !r.body) throw new Error(`HTTP ${r.status} for ${url}`);
+                reader = r.body.getReader();
+              }
+              const { done: end, value } = await reader.read();
+              if (end) { reader.releaseLock(); reader = null; continue; }
+              got += value.byteLength;
+              window.PortLoader.codeProgress(got);
               ctl.enqueue(value);
+              return;
             }
-          }
-          status.textContent = "Compiling…";
-          ctl.close();
-        }
-      });
+          } catch (e) { ctl.error(e); window.PortLoader.fail("Failed to load: " + e.message); }
+        },
+        cancel() { abort.abort(); if (reader) return reader.cancel(); }
+      }, { highWaterMark: 0 });
+      window.PortLoader.codeTotal(477707647);
       WebAssembly.instantiateStreaming(new Response(body, { headers: { "Content-Type": "application/wasm" } }), imports)
         .then(r => done(r.instance, r.module))
-        .catch(e => { status.textContent = "Failed to load: " + e.message; });
+        .catch(e => { abort.abort(); body.cancel().catch(() => {}); window.PortLoader.fail("Failed to load: " + e.message); });
       return {};
     };
   }
 </script>
 <script type="module">
   async function startPagesGame() {
+    if (!navigator.gpu) {
+      window.PortLoader.fail("This game requires a browser with WebGPU enabled.");
+      return;
+    }
     if (!self.crossOriginIsolated) {
       if (!window.isSecureContext || !navigator.serviceWorker) {
         status.textContent = "Open this game on HTTPS or localhost; browser threads require a secure origin.";
@@ -187,7 +218,7 @@
     try { const o = await import("./ooz/index.js"); globalThis.busOoz = o.decompressUnsafe; }
     catch (e) { console.warn("Optional decoder unavailable; using original", e); }
     const j = document.createElement("script");
-    j.src = "game.js?v=hot-20261225";
+    j.src = "game.js?v=startup-2";
     Module.mainScriptUrlOrBlob = new URL(j.src, location.href).href;
     j.onerror = () => { status.textContent = "Unable to load game.js. Check that all files were uploaded."; };
     document.body.appendChild(j);

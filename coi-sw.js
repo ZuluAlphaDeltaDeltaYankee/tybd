@@ -13,5 +13,16 @@ self.addEventListener("fetch", e => {
     h.set("Cross-Origin-Resource-Policy", "same-origin");
     const body = [204, 205, 304].includes(res.status) || r.method === "HEAD" ? null : res.body;
     return new Response(body, { status: res.status, statusText: res.statusText, headers: h });
+  }).catch(error => {
+    console.warn("[coi] Request failed:", r.url, error);
+    // Return an explicit failure so clients can show a useful error instead of a rejected FetchEvent.
+    const headers = {
+      "Content-Type": "text/plain; charset=utf-8",
+      "Cache-Control": "no-store",
+      "Cross-Origin-Embedder-Policy": "require-corp",
+      "Cross-Origin-Opener-Policy": "same-origin",
+      "Cross-Origin-Resource-Policy": "same-origin"
+    };
+    return new Response(r.method === "HEAD" ? null : "Unable to fetch this game file. Check your connection and reload.", { status: 503, headers });
   }));
 });
